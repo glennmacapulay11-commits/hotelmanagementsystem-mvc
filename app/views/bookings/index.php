@@ -3,79 +3,92 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars($title) ?></title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+    <title><?= htmlspecialchars($title ?? "Reservations") ?></title>
+    <link rel="stylesheet" href="<?= ROOT ?>/css/style.css">
 </head>
-<body class="bg-light">
-    <main class="container py-5">
-        <div class="card border-0 shadow-lg">
-            <div class="card-header bg-primary py-3 text-white d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">Room Reservations</h5>
-                <div>
-                    <a href="<?= ROOT ?>" class="btn btn-outline-light btn-sm me-1">Home</a>
-                    <a href="<?= ROOT ?>/bookings/create" class="btn btn-light btn-sm">+ New Booking</a>
-                </div>
+<body>
+    <header class="site-header">
+        <div class="nav-inner">
+            <a href="<?= ROOT ?>/" class="brand">
+                <span class="brand-mark"></span>
+                <span>Hotel MVC</span>
+            </a>
+            <nav class="nav-links">
+                <a href="<?= ROOT ?>/" class="nav-link">Home</a>
+                <a href="<?= ROOT ?>/bookings" class="nav-link active">Reservations</a>
+                <a href="<?= ROOT ?>/bookings/create" class="nav-link">New Booking</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1><?= htmlspecialchars($title ?? "Room Reservations") ?></h1>
+                <p>Manage guest stays, room numbers, check-in schedules, and nightly rates.</p>
             </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle">
+            <a href="<?= ROOT ?>/bookings/create" class="btn btn-primary">+ New Booking</a>
+        </div>
+
+        <div class="card">
+            <?php if (empty($bookings)): ?>
+                <div class="empty-state">
+                    <p>No room reservations yet.</p>
+                    <a href="<?= ROOT ?>/bookings/create" class="btn btn-primary btn-sm">Create First Booking</a>
+                </div>
+            <?php else: ?>
+                <div class="table-wrap">
+                    <table>
                         <thead>
                             <tr>
-                                <th>ID</th>
+                                <th>#</th>
                                 <th>Guest</th>
                                 <th>Room</th>
+                                <th>Type</th>
                                 <th>Check-In</th>
                                 <th>Check-Out</th>
+                                <th>Rate</th>
                                 <th>Status</th>
-                                <th>Rate / Night</th>
-                                <th class="text-end">Actions</th>
+                                <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <?php if (empty($bookings)): ?>
-                                <tr>
-                                    <td colspan="8" class="text-center text-muted py-4">No room reservations yet.</td>
-                                </tr>
-                            <?php endif; ?>
-
-                            <?php foreach ($bookings as $b): ?>
+                            <?php foreach ($bookings as $row): ?>
                                 <?php
-                                $badgeClass = match ($b["status"]) {
-                                    "Checked-In" => "bg-success",
-                                    "Reserved" => "bg-info text-dark",
-                                    "Checked-Out" => "bg-secondary",
-                                    "Cancelled" => "bg-danger",
-                                    default => "bg-light text-dark",
-                                };
+                                $statusSlug = strtolower(str_replace(" ", "-", (string)($row["status"] ?? "reserved")));
                                 ?>
                                 <tr>
-                                    <td><?= (int)$b["id"] ?></td>
+                                    <td><?= (int)($row["id"] ?? 0) ?></td>
                                     <td>
-                                        <div class="fw-semibold"><?= htmlspecialchars($b["guest_name"]) ?></div>
-                                        <?php if (!empty($b["guest_email"])): ?>
-                                            <small class="text-muted"><?= htmlspecialchars($b["guest_email"]) ?></small>
+                                        <strong><?= htmlspecialchars((string)($row["guest_name"] ?? "")) ?></strong>
+                                        <?php if (!empty($row["guest_email"])): ?>
+                                            <div style="font-size:0.82rem;color:var(--text-muted);"><?= htmlspecialchars((string)$row["guest_email"]) ?></div>
                                         <?php endif; ?>
                                     </td>
+                                    <td><?= htmlspecialchars((string)($row["room_number"] ?? "")) ?></td>
+                                    <td><?= htmlspecialchars((string)($row["room_type"] ?? "")) ?></td>
+                                    <td><?= htmlspecialchars((string)($row["check_in"] ?? "")) ?></td>
+                                    <td><?= htmlspecialchars((string)($row["check_out"] ?? "")) ?></td>
+                                    <td>₱<?= number_format((float)($row["nightly_rate"] ?? 0), 2) ?></td>
                                     <td>
-                                        <?= htmlspecialchars($b["room_number"]) ?>
-                                        <span class="badge bg-light text-dark border ms-1"><?= htmlspecialchars($b["room_type"]) ?></span>
+                                        <span class="badge badge-<?= htmlspecialchars($statusSlug) ?>">
+                                            <?= htmlspecialchars((string)($row["status"] ?? "Reserved")) ?>
+                                        </span>
                                     </td>
-                                    <td><?= htmlspecialchars(date("M d, Y", strtotime($b["check_in"]))) ?></td>
-                                    <td><?= htmlspecialchars(date("M d, Y", strtotime($b["check_out"]))) ?></td>
-                                    <td><span class="badge <?= $badgeClass ?>"><?= htmlspecialchars($b["status"]) ?></span></td>
-                                    <td>₱<?= number_format((float)$b["nightly_rate"], 2) ?></td>
-                                    <td class="text-end">
-                                        <a href="<?= ROOT ?>/bookings/update/<?= (int)$b["id"] ?>" class="btn btn-sm btn-outline-primary">Edit</a>
-                                        <form method="post" action="<?= ROOT ?>/bookings/delete/<?= (int)$b["id"] ?>" class="d-inline" onsubmit="return confirm('Delete this reservation?')">
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                                        </form>
+                                    <td>
+                                        <div class="action-group">
+                                            <a href="<?= ROOT ?>/bookings/update/<?= (int)($row["id"] ?? 0) ?>" class="btn btn-secondary btn-sm">Edit</a>
+                                            <form method="post" action="<?= ROOT ?>/bookings/delete/<?= (int)($row["id"] ?? 0) ?>" onsubmit="return confirm('Delete this reservation?');">
+                                                <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                                            </form>
+                                        </div>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
                     </table>
                 </div>
-            </div>
+            <?php endif; ?>
         </div>
     </main>
 </body>
